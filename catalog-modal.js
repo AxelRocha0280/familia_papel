@@ -6,14 +6,16 @@ const setHash = h => { try { history.replaceState(null, '', h || location.pathna
 // Normaliza los datos una sola vez
 CATALOG.sections.forEach(s => s.items.forEach(p => {
   p.id = p.id || slug(p.title);
-  p.colors = p.colors || []; p.badges = p.badges || [];
+  p.colors = p.colors || []; 
+  p.badges = p.badges || [];
+  p.oldPrice = p.oldPrice || '';
   if (!p.gallery || !p.gallery.length) p.gallery = p.img ? [{ src: p.img, local: p.local, tag: 'Diseño' }] : [];
   p.realImg = p.gallery.find(g => kind(g) === 'real');
 }));
 
 function catalog() {
   return {
-    q: '', cat: 'Todo', open: false, cur: { gallery: [], prices: [], colors: [], badges: [] },
+    q: '', cat: 'Todo', open: false, cur: { gallery: [], prices: [], colors: [], badges: [], oldPrice: '' },
     tab: 'design', i: 0, zoom: false, ox: 50, oy: 50, tx: 0, ACC,
     tabs: [{ k: 'design', l: 'Diseño digital' }, { k: 'real', l: 'Foto real' }],
     cats: ['Todo', ...CATALOG.sections.map(s => s.title)],
