@@ -122,7 +122,8 @@
                                 <div x-show="p.colors.length" class="mt-3 flex flex-wrap justify-center gap-1.5">
                                     <template x-for="c in p.colors"><span
                                             class="h-3.5 w-3.5 rounded-full ring-1 ring-white/40"
-                                            :class="c"></span></template>
+                                            :class="c.startsWith('#') ? '' : c"
+                                            :style="c.startsWith('#') ? 'background-color:' + c : ''"></span></template>
                                 </div>
                                 <div x-show="p.badges.length" class="mt-3 flex flex-wrap justify-center gap-1.5">
                                     <template x-for="b in p.badges"><span
@@ -224,7 +225,8 @@
                 <p class="text-sm text-gray-400" x-text="cur.desc"></p>
                 <div class="flex flex-wrap items-center gap-1.5">
                     <template x-for="c in cur.colors"><span class="h-4 w-4 rounded-full ring-1 ring-white/40"
-                            :class="c"></span></template>
+                            :class="c.startsWith('#') ? '' : c"
+                            :style="c.startsWith('#') ? 'background-color:' + c : ''"></span></template>
                     <template x-for="b in cur.badges"><span
                             class="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-xs text-gray-300"
                             x-text="b"></span></template>

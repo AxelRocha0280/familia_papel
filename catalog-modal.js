@@ -83,7 +83,7 @@ const fmtMxn = v => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFracti
 const mapColor = c => {
   const s = String(c || '').trim();
   if (!s) return '';
-  if (s.startsWith('bg-')) return s;
+  if (s.startsWith('bg-') || /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return s;
   return COLOR_MAP[s.toLowerCase()] || 'bg-gray-300';
 };
 
