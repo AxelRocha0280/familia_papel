@@ -18,6 +18,55 @@ const CAT_MAP = {
   'Otros': 'Regalos y Decoración',
 };
 
+// Equivalencias entre títulos del panel Admin (slug) y los id de catalog-data.js
+const TITLE_TO_ID = {
+  'taza-blanca-11-oz-aa': 'taza-blanca-11oz',
+  'taza-blanca-11-oz-aaa': 'taza-blanca-11oz',
+  'taza-con-color-interior-11-oz': 'taza-color',
+  'taza-con-color-int-11-oz-cuchara': 'taza-color',
+  'taza-con-color-interior-15-oz': 'taza-color',
+  'taza-magica-mate-color-interior-11oz': 'taza-magica-color',
+  'taza-vidrio-glaseada': 'taza-vidrio',
+  'taza-vidrio-glaseada-color': 'taza-vidrio',
+  'taza-acero-12-oz': 'taza-aluminio',
+  'taza-blanca-11-oz-base-redonda': 'taza-base-redonda',
+  'tazas-espejo-11-oz': 'taza-espejo',
+  'tazas-perla-11-oz': 'taza-perlada',
+  'taza-dorada-plateada-glitter': 'taza-glitter',
+  'cojin-27x20': 'cojines-cuadrados',
+  'cojin-28x41': 'cojines-cuadrados',
+  'termo-acero-weekend': 'termo-weekend',
+  'termo-acero-base-tipo-corcho': 'termo-corcho',
+  'termo-acero-skinny': 'termo-skinny',
+  'termo-acero-viajero-20-oz': 'termo-viajero',
+  'termo-acero-viajero-30-oz': 'termo-viajero',
+  'termo-acero-recto': 'termo-recto',
+  'termo-acero-lata-280ml': 'termo-lata',
+  'termo-acero-lata-500ml': 'termo-lata',
+  'termo-acero-botella-lechera': 'termo-lechera',
+  'botella-lechera-acero-doble-pared-termo': 'termo-lechera',
+  'termo-acero-tarro': 'termo-tarro',
+  'botella-dep-aluminio-tapa-bola': 'botella-bola',
+  'botella-lechera-acero-pared-sencilla': 'botella-lechera-acero',
+  'botella-dep-aluminio-boton-presion': 'botella-boton',
+  'botella-dep-aluminio-aro-color': 'botella-aro',
+  'botella-aluminio-tapon-rosca-600ml': 'botella-clasica',
+  'botella-aluminio-tapon-rosca-750ml': 'botella-clasica',
+  'botella-de-aluminio-tapa-removible-de-colores': 'botella-color',
+  'botella-de-aluminio-caribe': 'botella-caribe',
+  'botella-de-acero-cuello-plastico': 'botella-acero-cuello',
+  'lata-de-aluminio-350ml': 'lata-aluminio',
+  'lata-de-aluminio-600ml': 'lata-aluminio',
+  'tarro-cervecero-satinado-transparente': 'tarro-cristal',
+  'tarro-cervecero-satinado-de-colores': 'tarro-glaseado',
+  'vaso-de-acero': 'vaso-fiesta',
+  'playera-blanca-100-poliester-sublimacion': 'playera-sublimada',
+  'playera-de-color-100-algodon-dtf': 'playera-dtf',
+  'playera-50-50-algodon-poliester-dtf': 'playera-dtf',
+  'playera-oversized-blanca-100-algodon-dtf': 'playera-dtf-oversize',
+  'playera-oversized-de-color-100-algodon-dtf': 'playera-dtf-oversize',
+};
+
 const COLOR_MAP = {
   blanco: 'bg-white', blanca: 'bg-white',
   negro: 'bg-black', negra: 'bg-black',
@@ -55,31 +104,74 @@ function normalizarItem(p) {
 
 function desdeSupabase(r) {
   const gal = Array.isArray(r.galeria) ? r.galeria.filter(g => g && g.src) : [];
-  const img = (r.imagen_url || '').trim() || (gal[0]?.src || '');
+  const img = (r.imagen_url || '').trim() || (gal[0]?.src?.trim() || '');
   const localUrl = /^https?:\/\//i.test(img) ? img : '';
-  const gallery = gal.length
-    ? gal.map(g => ({ src: g.src.trim(), local: /^https?:\/\//i.test(g.src) ? g.src.trim() : '', tag: g.tag || 'Diseño' }))
-    : (img ? [{ src: img, local: localUrl, tag: 'Diseño' }] : []);
+  const gallery = gal.map(g => ({
+    src: g.src.trim(),
+    local: /^https?:\/\//i.test(g.src) ? g.src.trim() : '',
+    tag: g.tag || 'Diseño',
+  }));
+  if (img && !gallery.some(g => g.src === img)) {
+    gallery.unshift({ src: img, local: localUrl, tag: 'Diseño' });
+  }
   const precioNum = Number(r.precio || 0);
   const precioAnt = Number(r.precio_anterior || 0);
+  const hasPrecio = !!(r.precio_texto?.trim() || precioNum > 0 || !r.disponible);
   const prices = !r.disponible
     ? ['No disponible']
     : (r.precio_texto && r.precio_texto.trim() ? [r.precio_texto.trim()] : [fmtMxn(precioNum)]);
+  const rawSlug = slug(r.titulo);
 
-  return normalizarItem({
-    id: slug(r.titulo) || String(r.id),
-    title: r.titulo,
-    desc: r.descripcion || '',
+  return {
+    ...normalizarItem({
+      id: TITLE_TO_ID[rawSlug] || rawSlug || String(r.id),
+      title: r.titulo,
+      desc: r.descripcion || '',
+      img,
+      local: localUrl,
+      emoji: '🛍️',
+      colors: Array.isArray(r.colores) ? r.colores : [],
+      badges: Array.isArray(r.badges) ? r.badges : [],
+      oldPrice: r.disponible && precioAnt > precioNum ? fmtMxn(precioAnt) : '',
+      prices,
+      unavailable: !r.disponible,
+      gallery,
+    }),
+    _hasPrecio: hasPrecio,
+  };
+}
+
+function combinarGalerias(nuevas, base) {
+  const vistas = new Set();
+  const res = [];
+  for (const g of [...(nuevas || []), ...(base || [])]) {
+    const src = (g?.src || '').trim();
+    if (!src || vistas.has(src)) continue;
+    vistas.add(src);
+    res.push(g);
+  }
+  return res;
+}
+
+function fusionarItem(base, supa) {
+  const gallery = combinarGalerias(supa.gallery, base.gallery);
+  const img = supa.img || base.img;
+  const local = supa.img ? supa.local : base.local;
+  const unavailable = base._fromSupa ? (base.unavailable && supa.unavailable) : supa.unavailable;
+  return {
+    ...base,
+    desc: supa.desc || base.desc,
     img,
-    local: localUrl,
-    emoji: '🛍️',
-    colors: Array.isArray(r.colores) ? r.colores : [],
-    badges: Array.isArray(r.badges) ? r.badges : [],
-    oldPrice: r.disponible && precioAnt > precioNum ? fmtMxn(precioAnt) : '',
-    prices,
-    unavailable: !r.disponible,
+    local,
+    colors: supa.colors.length ? supa.colors : base.colors,
+    badges: supa.badges.length ? supa.badges : base.badges,
+    oldPrice: supa.oldPrice || base.oldPrice,
+    prices: supa._hasPrecio ? supa.prices : base.prices,
+    unavailable,
     gallery,
-  });
+    realImg: gallery.find(g => kind(g) === 'real'),
+    _fromSupa: true,
+  };
 }
 
 // Normaliza los datos base una sola vez
@@ -91,16 +183,21 @@ function fusionarSecciones(baseSections, filas) {
 
   filas.forEach(r => {
     if (!r || !r.titulo) return;
+    const item = desdeSupabase(r);
+    for (const s of secciones) {
+      const idx = s.items.findIndex(x => x.id === item.id || slug(x.title) === item.id);
+      if (idx >= 0) {
+        s.items[idx] = fusionarItem(s.items[idx], item);
+        return;
+      }
+    }
     const targetTitle = CAT_MAP[r.categoria] || r.categoria || 'Otros';
     let sec = secciones.find(s => s.title.toLowerCase() === targetTitle.toLowerCase());
     if (!sec) {
       sec = { title: targetTitle, acc: accCycle[secciones.length % 3], desc: '', items: [] };
       secciones.push(sec);
     }
-    const item = desdeSupabase(r);
-    const idx = sec.items.findIndex(x => x.id === item.id || slug(x.title) === item.id);
-    if (idx >= 0) sec.items[idx] = { ...sec.items[idx], ...item };
-    else sec.items.push(item);
+    sec.items.push({ ...item, _fromSupa: true });
   });
 
   return secciones;
