@@ -7,7 +7,7 @@ const DEFAULT_CONFIG = {
   titulo_hero: 'Hacemos tu idea realidad.',
   subtitulo_hero: 'Personalizamos cualquier producto de este catálogo con el diseño que tú elijas. Las imágenes son ejemplos: tú pones las reglas, solo envíanos tu diseño o idea.',
   nota_hero: 'Es posible que algunos productos no sean 100% idénticos a las imágenes.',
-  logo_url: 'logoFamiPapelHor.png',
+  logo_url: 'img/logoFamiPapelHor.png',
   logo_local: 'img/logoFamiPapelHor.png',
   hero_imagen_url: 'FamiliaDePapelInsta.png',
   telefono_whatsapp: '524778124210',
