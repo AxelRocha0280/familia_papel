@@ -10,17 +10,21 @@ const CLD_PRESETS = {
 const cldUrl = (file, preset = 'card') => {
     if (!file) return '';
     const s = String(file).trim();
-    if (/^(https?:|data:|blob:)/i.test(s) || s.includes('res.cloudinary.com')) return s;
+    if (/^(https?:|data:|blob:|\/|\.?\/|img\/)/i.test(s) || s.includes('res.cloudinary.com')) return s;
+    if (s === 'FamiliaDePapelInsta.png') return s;
     const t = CLD_PRESETS[preset] || CLD_PRESETS.card;
     return `https://res.cloudinary.com/${cloudName}/image/upload/${t}/${s}`;
 };
 
 // Si Cloudinary falla, cambia a la ruta local (Netlify).
+// Compara contra la URL fallida actual para que siga funcionando si Alpine re-evalúa :src.
 function imgFallback(e, local) {
     const img = e.target;
-    if (!img || !local || img.dataset.fallbackDone) return false;
+    if (!img || !local) return false;
+    const cur = img.getAttribute('src') || img.src || '';
+    if (img.dataset.failedSrc === cur) return false;
     if (!img.src.includes('res.cloudinary.com')) return false;
-    img.dataset.fallbackDone = '1';
+    img.dataset.failedSrc = cur;
     img.src = local;
     return true;
 }
