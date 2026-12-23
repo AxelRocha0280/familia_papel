@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -12,239 +12,356 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600;700&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="styles.css?v=3">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: { famiCyan: '#009fe3', famiMagenta: '#e3007b', famiYellow: '#ffed00', ink: '#07070a', card: '#0e0e13' },
+                    colors: { famiCyan: '#009fe3', famiMagenta: '#e3007b', famiYellow: '#ffed00' },
                     fontFamily: { display: ['"Bricolage Grotesque"', 'sans-serif'], sans: ['Figtree', 'sans-serif'] }
                 }
             }
         };
     </script>
-    <script src="cloudinary-optimizer.js"></script>
-    <script src="catalog-data.js"></script>
-    <script src="catalog-modal.js"></script>
+    <script src="swatches.js?v=1"></script>
+    <script src="cloudinary-optimizer.js?v=2"></script>
+    <script src="catalog-data.js?v=2"></script>
+    <script src="catalog-modal.js?v=3"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
 </head>
 
-<body class="bg-ink font-sans text-gray-200 antialiased" x-data="catalog()" @keydown.window="onKey($event)"
+<body class="font-sans antialiased" x-data="catalog()" @keydown.window="onKey($event)"
     x-effect="document.body.classList.toggle('overflow-hidden', open)">
+
+    <a href="#contenido" class="skip-link no-print">Saltar al catálogo</a>
+
+    <!-- Banner promocional opcional (controlable desde el Admin) -->
+    <div x-cloak x-show="cfg.banner_activo && cfg.banner_texto"
+        class="no-print px-4 py-2 text-center text-sm font-bold text-white"
+        :style="'background:' + (cfg.banner_color || 'var(--c2)')" role="status">
+        <span x-text="cfg.banner_texto"></span>
+    </div>
 
     <header class="mx-auto max-w-7xl px-5 pb-10 pt-8 md:pt-12">
         <div class="grid items-center gap-8 md:grid-cols-[1.5fr_1fr]">
             <div>
-                <img :src="cldUrl('logoFamiPapelHor.png')" @error="imgFallback($event, 'img/logoFamiPapelHor.png')"
-                    alt="Familia de Papel" class="h-16 w-auto md:h-20">
-                <h1 class="misreg mt-8 font-display text-5xl font-extrabold leading-[1.02] text-white md:text-7xl">
-                    Hacemos tu idea realidad.</h1>
-                <p class="mt-5 max-w-xl text-lg text-gray-400">Personalizamos cualquier producto de este catálogo con el
-                    diseño que tú elijas. Las imágenes son ejemplos: tú pones las reglas, solo envíanos tu diseño o
-                    idea.</p>
+                <img :src="cldUrl(cfg.logo_url)" @error="imgFallback($event, cfg.logo_local || 'img/logoFamiPapelHor.png')"
+                    :alt="cfg.nombre_sitio" class="h-16 w-auto md:h-20">
+                <h1 class="misreg mt-8 font-display text-5xl font-extrabold leading-[1.03] text-main md:text-7xl"
+                    x-text="cfg.titulo_hero"></h1>
+                <p class="mt-5 max-w-xl text-lg text-muted-c" x-text="cfg.subtitulo_hero"></p>
                 <div class="mt-6 flex flex-wrap gap-3 text-sm font-semibold">
                     <a :href="wa()" target="_blank" rel="noopener"
-                        class="rounded-full bg-white/10 px-4 py-2 transition hover:bg-famiCyan hover:text-white">📱 477
-                        812 4210</a>
-                    <a :href="'https://instagram.com/' + CATALOG.instagram" target="_blank" rel="noopener"
-                        class="rounded-full bg-white/10 px-4 py-2 transition hover:bg-famiMagenta hover:text-white">📸
-                        @familia_de_papel_r</a>
+                        class="soft-btn rounded-full px-4 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiCyan">
+                        📱 <span x-text="cfg.telefono_visible"></span>
+                    </a>
+                    <a x-show="cfg.instagram" :href="'https://instagram.com/' + cfg.instagram" target="_blank" rel="noopener"
+                        class="soft-btn rounded-full px-4 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiMagenta">
+                        📸 @<span x-text="cfg.instagram"></span>
+                    </a>
                 </div>
-                <p class="mt-4 text-xs text-gray-500">Es posible que algunos productos no sean 100% idénticos a las
-                    imágenes.</p>
+                <p x-show="cfg.nota_hero" class="mt-4 text-xs text-subtle-c" x-text="cfg.nota_hero"></p>
             </div>
-            <img src="FamiliaDePapelInsta.png" alt="" class="mx-auto max-h-64 w-auto object-contain md:max-h-96">
+            <img x-show="cfg.hero_imagen_url" :src="cldUrl(cfg.hero_imagen_url, 'large')" alt=""
+                class="mx-auto max-h-64 w-auto object-contain md:max-h-96">
         </div>
     </header>
 
-    <div class="no-print sticky top-0 z-40 border-y border-white/10 bg-ink/85 backdrop-blur-md">
-        <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-3 lg:flex-row lg:items-center">
-            <input type="search" x-model="q" aria-label="Buscar productos"
-                placeholder="Busca: taza mágica, termo, playera…"
-                class="w-full rounded-full border border-white/10 bg-card px-5 py-2.5 text-sm outline-none transition focus:border-famiCyan focus:ring-2 focus:ring-famiCyan/40 lg:w-80">
-            <nav class="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-1 lg:px-0"
-                aria-label="Categorías">
-                <template x-for="c in cats" :key="c">
-                    <button @click="cat = c" x-text="c"
-                        class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition"
-                        :class="cat === c ? 'bg-white text-black' : 'bg-white/10 text-gray-300 hover:bg-white/20'"></button>
+    <div class="no-print surface-bar sticky top-0 z-40 border-y backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-3">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <input type="search" x-model="q" aria-label="Buscar productos, colores o etiquetas"
+                    placeholder="Busca: taza, acid wash, glaseado, playera…"
+                    class="surface-card w-full rounded-full px-5 py-2.5 text-sm text-main outline-none transition placeholder:text-subtle-c focus:border-famiCyan focus:ring-2 focus:ring-famiCyan/40 lg:w-80">
+
+                <div class="flex flex-wrap items-center gap-2 lg:ml-auto">
+                    <button x-show="hasFeatured" type="button" @click="soloDestacados = !soloDestacados"
+                        :aria-pressed="soloDestacados"
+                        class="pill-btn shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiYellow">
+                        ★ Destacados
+                    </button>
+                    <button type="button" @click="soloDisp = !soloDisp" :aria-pressed="soloDisp"
+                        class="pill-btn shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiCyan">
+                        Solo disponibles
+                    </button>
+                    <button x-show="cfg.permitir_cambiar_tema" type="button" @click="toggleTheme()"
+                        :aria-label="theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+                        class="soft-btn shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiCyan"
+                        x-text="theme === 'dark' ? '☀ Claro' : '🌙 Oscuro'"></button>
+                    <button x-show="cfg.mostrar_boton_pdf" type="button" onclick="window.print()"
+                        class="shrink-0 rounded-full px-4 py-2 text-xs font-bold text-white transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiMagenta"
+                        style="background:var(--c2)">Imprimir / PDF</button>
+                </div>
+            </div>
+
+            <nav class="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0" aria-label="Secciones del catálogo">
+                <template x-for="c in cats" :key="c.slug">
+                    <button type="button" @click="cat = c.slug" :aria-pressed="cat === c.slug"
+                        class="pill-btn flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-famiCyan">
+                        <span x-show="c.icono" x-text="c.icono" aria-hidden="true"></span>
+                        <span x-text="c.label"></span>
+                    </button>
                 </template>
             </nav>
-            <button onclick="window.print()"
-                class="shrink-0 rounded-full bg-famiMagenta px-5 py-2.5 text-sm font-bold text-white transition hover:shadow-[0_0_24px_rgba(227,0,123,.55)]">Imprimir
-                / PDF</button>
         </div>
     </div>
 
-    <main class="mx-auto max-w-7xl px-5 pb-28">
-        <template x-for="s in visible" :key="s.title">
-            <section class="mt-14" :style="'--acc:' + ACC[s.acc]">
+    <main id="contenido" class="mx-auto max-w-7xl px-5 pb-28">
+        <!-- Indicador de carga mientras responde Supabase (evita mostrar el respaldo viejo por un instante) -->
+        <div x-show="loading" role="status" aria-live="polite" class="mt-12">
+            <div class="mb-6 flex items-center justify-center gap-3 text-sm font-semibold text-muted-c">
+                <span class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" style="color:var(--c1)" aria-hidden="true"></span>
+                <span>Cargando catálogo…</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4" aria-hidden="true">
+                <template x-for="n in 8" :key="n">
+                    <div class="surface-card overflow-hidden rounded-3xl">
+                        <div class="bg-media aspect-square animate-pulse"></div>
+                        <div class="grid gap-2.5 p-4">
+                            <div class="mx-auto h-4 w-3/4 animate-pulse rounded-full" style="background:var(--surface-soft)"></div>
+                            <div class="mx-auto h-3 w-full animate-pulse rounded-full" style="background:var(--surface-soft)"></div>
+                            <div class="mx-auto mt-2 h-5 w-1/2 animate-pulse rounded-full" style="background:var(--surface-soft)"></div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <template x-for="s in visible" :key="s.slug">
+            <section class="mt-12" :style="'--acc:' + s.acc" :aria-labelledby="'sec-' + s.slug">
                 <div class="mb-3 flex items-center gap-3 border-b-2 pb-3" style="border-color:var(--acc)">
-                    <h2 class="font-display text-3xl font-extrabold text-white md:text-4xl" x-text="s.title"></h2>
+                    <span x-show="s.icono" class="text-2xl" x-text="s.icono" aria-hidden="true"></span>
+                    <h2 :id="'sec-' + s.slug" class="font-display text-3xl font-extrabold text-main md:text-4xl" x-text="s.title"></h2>
                     <span class="rounded-full px-2.5 py-0.5 text-xs font-bold text-black" style="background:var(--acc)"
                         x-text="s.items.length"></span>
                 </div>
-                <p x-show="s.desc" class="mb-6 max-w-2xl text-gray-400" x-text="s.desc"></p>
+                <p x-show="s.desc" class="mb-6 max-w-2xl text-muted-c" x-text="s.desc"></p>
+
                 <div class="print-2 mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
                     <template x-for="p in s.items" :key="p.id">
                         <article
-                            class="card group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-card text-center outline-none focus-visible:ring-4 focus-visible:ring-famiCyan"
-                            :class="p.unavailable ? 'off opacity-50 grayscale' : 'cursor-pointer'"
-                            :tabindex="p.unavailable ? -1 : 0" @click="!p.unavailable && show(p)"
-                            @keydown.enter="!p.unavailable && show(p)">
-                            <div class="relative aspect-square overflow-hidden bg-neutral-900">
+                            class="card surface-card group flex flex-col overflow-hidden rounded-3xl text-center outline-none focus-visible:ring-4 focus-visible:ring-famiCyan"
+                            :class="p.unavailable ? 'off opacity-55 grayscale' : 'cursor-pointer'"
+                            :tabindex="p.unavailable ? -1 : 0"
+                            :role="p.unavailable ? null : 'button'"
+                            :aria-label="p.unavailable ? p.title + ' (no disponible)' : 'Ver detalle de ' + p.title"
+                            @click="!p.unavailable && show(p, $el)"
+                            @keydown.enter.prevent="!p.unavailable && show(p, $el)"
+                            @keydown.space.prevent="!p.unavailable && show(p, $el)">
+
+                            <div class="bg-media relative aspect-square overflow-hidden">
                                 <div x-show="!p.img" class="grid h-full place-items-center text-center">
-                                    <div><span class="block text-5xl" x-text="p.emoji"></span><span
-                                            class="text-xs text-gray-500">Imagen pendiente</span></div>
+                                    <div>
+                                        <span class="block text-5xl" x-text="p.emoji" aria-hidden="true"></span>
+                                        <span class="text-xs text-subtle-c">Imagen pendiente</span>
+                                    </div>
                                 </div>
                                 <img x-show="p.img" :src="p.img && cldUrl(p.img)" :alt="p.title" loading="lazy"
                                     @error="imgFallback($event, p.local)"
                                     class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105">
                                 <img x-show="p.realImg" :src="p.realImg && cldUrl(p.realImg.src)" alt="" loading="lazy"
-                                    @error="imgFallback($event, p.realImg.local)"
+                                    @error="imgFallback($event, p.realImg && p.realImg.local)"
                                     class="no-print absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:scale-105 group-hover:opacity-100">
-                                <span x-show="p.gallery.length > 1"
-                                    class="no-print absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold backdrop-blur"
-                                    x-text="p.gallery.length + ' fotos'"></span>
+
+                                <div class="no-print absolute left-3 top-3 flex flex-wrap gap-1.5">
+                                    <span x-show="p.gallery.length > 1"
+                                        class="rounded-full bg-black/75 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur"
+                                        x-text="p.gallery.length + ' fotos'"></span>
+                                    <span x-show="p.featured"
+                                        class="rounded-full bg-famiCyan px-2.5 py-1 text-[11px] font-extrabold text-black shadow">★ Destacado</span>
+                                </div>
+
                                 <span x-show="p.oldPrice"
                                     class="absolute right-3 top-3 rounded-full bg-famiYellow px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-black shadow-lg">
                                     Rebaja
                                 </span>
+
+                                <span x-show="p.realImg && !p.unavailable"
+                                    class="no-print absolute bottom-3 left-3 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
+                                    Foto real disp.
+                                </span>
+
                                 <span x-show="!p.unavailable"
                                     class="no-print absolute bottom-3 right-3 translate-y-2 rounded-full px-3 py-1.5 text-xs font-bold text-black opacity-0 shadow-lg transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"
                                     style="background:var(--acc)">Ver detalle</span>
                             </div>
+
                             <div class="flex flex-1 flex-col p-4">
-                                <h3 class="font-display text-base font-bold leading-snug text-white" x-text="p.title">
-                                </h3>
-                                <p class="mt-1 line-clamp-3 text-xs text-gray-500" x-text="p.desc"></p>
-                                <div x-show="p.colors.length" class="mt-3 flex flex-wrap justify-center gap-1.5">
-                                    <template x-for="c in p.colors"><span
-                                            class="h-3.5 w-3.5 rounded-full ring-1 ring-white/40"
-                                            :class="c.startsWith('#') ? '' : c"
-                                            :style="c.startsWith('#') ? 'background-color:' + c : ''"></span></template>
+                                <h3 class="font-display text-base font-bold leading-snug text-main" x-text="p.title"></h3>
+                                <p class="mt-1 line-clamp-3 text-xs text-muted-c" x-text="p.desc"></p>
+
+                                <div x-show="p.colors.length" class="mt-3 flex flex-wrap items-center justify-center gap-1.5"
+                                    :aria-label="'Colores disponibles: ' + p.colors.map(c => c.nombre).join(', ')">
+                                    <template x-for="(c, ci) in p.colors.slice(0, 7)" :key="ci + '-' + c.nombre">
+                                        <span class="swatch-dot h-4 w-4 rounded-full"
+                                            :style="swatchStyle(c)" :title="c.nombre" role="img" :aria-label="c.nombre"></span>
+                                    </template>
+                                    <span x-show="p.colors.length > 7" class="text-[11px] font-semibold text-subtle-c"
+                                        x-text="'+' + (p.colors.length - 7)"></span>
                                 </div>
+
                                 <div x-show="p.badges.length" class="mt-3 flex flex-wrap justify-center gap-1.5">
-                                    <template x-for="b in p.badges"><span
-                                            class="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-gray-300"
-                                            x-text="b"></span></template>
+                                    <template x-for="b in p.badges" :key="b">
+                                        <span class="soft-btn rounded-full px-2.5 py-0.5 text-[11px] text-muted-c" x-text="b"></span>
+                                    </template>
                                 </div>
-                                <div class="mt-auto border-t border-white/10 pt-3">
-                                    <div x-show="p.oldPrice" class="mt-2 flex items-center justify-center gap-1.5">
-                                        <span class="text-xs text-gray-500 line-through"
-                                            x-text="'Antes ' + p.oldPrice"></span>
-                                        <span
-                                            class="rounded-full bg-famiYellow/15 px-2 py-0.5 text-[10px] font-bold text-famiYellow">Promo</span>
+
+                                <div x-show="cfg.mostrar_precios || p.unavailable" class="mt-auto border-t border-theme pt-3">
+                                    <div x-show="p.oldPrice" class="mt-1 flex items-center justify-center gap-1.5">
+                                        <span class="text-xs text-subtle-c line-through" x-text="'Antes ' + p.oldPrice"></span>
+                                        <span class="rounded-full bg-famiYellow/20 px-2 py-0.5 text-[10px] font-bold"
+                                            :class="theme === 'dark' ? 'text-famiYellow' : 'text-amber-700'">Promo</span>
                                     </div>
                                     <p class="font-display text-xl font-bold"
-                                        :class="p.unavailable ? 'text-gray-500' : (p.oldPrice ? 'mt-0.5 text-famiYellow' : 'mt-3 text-famiMagenta')"
+                                        :class="p.unavailable ? 'mt-2 text-subtle-c' : (p.oldPrice ? 'mt-0.5 text-amber-500' : 'mt-2')"
+                                        :style="!p.unavailable && !p.oldPrice ? 'color:var(--c2)' : ''"
                                         x-text="p.prices[0]"></p>
-                                    <template x-for="x in p.prices.slice(1)">
-                                        <p class="text-sm font-semibold text-gray-400" x-text="x"></p>
+                                    <template x-for="x in p.prices.slice(1)" :key="x">
+                                        <p class="text-sm font-semibold text-muted-c" x-text="x"></p>
                                     </template>
                                 </div>
                             </div>
                         </article>
                     </template>
                 </div>
-                <div x-show="s.extras" class="mt-8 rounded-3xl border border-white/10 bg-card p-6">
-                    <h4 class="font-display text-lg font-bold" style="color:var(--acc)"
-                        x-text="s.extras && s.extras.title"></h4>
-                    <ul class="mt-3 grid gap-2 text-sm text-gray-400 md:grid-cols-2">
-                        <template x-for="e in (s.extras ? s.extras.items : [])">
-                            <li class="flex gap-2"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
-                                    style="background:var(--acc)"></span><span x-text="e"></span></li>
+
+                <div x-show="s.extras" class="surface-card mt-8 rounded-3xl p-6">
+                    <h4 class="font-display text-lg font-bold" style="color:var(--acc)" x-text="s.extras && s.extras.title"></h4>
+                    <ul class="mt-3 grid gap-2 text-sm text-muted-c md:grid-cols-2">
+                        <template x-for="e in (s.extras ? s.extras.items : [])" :key="e">
+                            <li class="flex gap-2">
+                                <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style="background:var(--acc)" aria-hidden="true"></span>
+                                <span x-text="e"></span>
+                            </li>
                         </template>
                     </ul>
                 </div>
             </section>
         </template>
-        <p x-cloak x-show="!visible.length" class="py-24 text-center text-gray-500">No encontramos productos con esa
-            búsqueda. Prueba otra palabra o elige "Todo".</p>
+
+        <div x-cloak x-show="!loading && !visible.length" class="py-24 text-center">
+            <p class="text-muted-c">No encontramos productos con esos filtros. Prueba otra palabra o muestra todo el catálogo.</p>
+            <button type="button" @click="resetFilters()"
+                class="soft-btn mt-4 rounded-full px-5 py-2.5 text-sm font-bold transition">Mostrar todo</button>
+        </div>
     </main>
 
-    <footer class="border-t border-white/10 px-5 py-10 text-center text-xs text-gray-500">
-        <p class="text-sm font-bold text-gray-400">Información de venta</p>
-        <p class="mt-2 leading-relaxed">Tiempo de entrega de 3 a 5 días hábiles (según el producto), a partir de la
-            confirmación y el anticipo.</p>
-        <p class="mt-6 text-[10px] opacity-60">&copy; 2026 Familia de Papel. Todos los derechos reservados.</p>
+    <footer class="border-t border-theme px-5 py-10 text-center text-xs text-subtle-c">
+        <p class="text-sm font-bold text-muted-c" x-text="cfg.footer_titulo"></p>
+        <p class="mx-auto mt-2 max-w-2xl leading-relaxed" x-text="cfg.footer_texto"></p>
+        <p class="mt-6 text-[10px] opacity-75" x-text="cfg.copyright_texto"></p>
     </footer>
 
-    <a :href="wa()" target="_blank" rel="noopener"
-        class="no-print fixed bottom-5 right-5 z-30 rounded-full bg-[#25D366] px-5 py-3 text-sm font-bold text-white shadow-[0_0_20px_rgba(37,211,102,.45)] transition hover:scale-105">¡Haz
-        tu pedido por WhatsApp!</a>
+    <a x-show="cfg.mostrar_whatsapp_flotante" :href="wa()" target="_blank" rel="noopener"
+        class="no-print fixed bottom-5 right-5 z-30 rounded-full bg-[#25D366] px-5 py-3 text-sm font-bold text-white shadow-[0_0_20px_rgba(37,211,102,.45)] transition hover:scale-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/50">
+        ¡Haz tu pedido por WhatsApp!
+    </a>
 
-    <!-- Modal -->
+    <!-- Modal de detalle -->
     <div x-cloak x-show="open" class="no-print fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
         role="dialog" aria-modal="true" :aria-label="cur.title">
-        <div x-show="open" x-transition.opacity.duration.300ms @click="close()"
+        <div x-show="open" x-transition.opacity.duration.250ms @click="close()"
             class="absolute inset-0 bg-black/80 backdrop-blur-md"></div>
+
         <div x-show="open" x-transition:enter="transition duration-300 ease-out"
             x-transition:enter-start="translate-y-10 scale-95 opacity-0"
             x-transition:enter-end="translate-y-0 scale-100 opacity-100"
             x-transition:leave="transition duration-200 ease-in"
             x-transition:leave-end="translate-y-6 scale-95 opacity-0"
-            class="relative grid max-h-full w-full max-w-5xl overflow-y-auto border border-white/10 bg-card shadow-2xl sm:rounded-[2rem] md:grid-cols-5">
-            <button @click="close()" aria-label="Cerrar"
-                class="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-lg backdrop-blur transition hover:bg-famiMagenta">✕</button>
+            class="surface-card relative grid max-h-full w-full max-w-5xl overflow-y-auto shadow-2xl sm:rounded-[2rem] md:grid-cols-5">
 
-            <div class="relative aspect-square min-h-[340px] select-none overflow-hidden bg-neutral-900 md:col-span-3 md:aspect-auto md:min-h-[560px]"
+            <button x-ref="closeBtn" type="button" @click="close()" aria-label="Cerrar detalle"
+                class="absolute right-4 top-4 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/75 text-lg text-white backdrop-blur transition hover:bg-famiMagenta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">✕</button>
+
+            <div class="bg-media relative aspect-square min-h-[340px] select-none overflow-hidden md:col-span-3 md:aspect-auto md:min-h-[560px]"
                 :class="zoom ? 'cursor-zoom-out' : 'cursor-zoom-in'" @click="zoom = !zoom" @mousemove="pan($event)"
                 @touchstart.passive="tx = $event.touches[0].clientX" @touchend="swipe($event)">
+
+                <div x-show="!main" class="grid h-full place-items-center text-center">
+                    <span class="text-6xl" x-text="cur.emoji || '🛍️'"></span>
+                </div>
+
                 <template x-for="g in (main ? [main] : [])" :key="tab + i + g.src">
-                    <img :src="cldUrl(g.src, 'large')" :alt="cur.title" @error="imgFallback($event, g.local)"
+                    <img :src="cldUrl(g.src, 'large')" :alt="g.caption || cur.title" @error="imgFallback($event, g.local)"
                         draggable="false"
                         class="fade absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-500"
                         :style="zoom ? `transform:scale(2.2);transform-origin:${ox}% ${oy}%` : ''">
                 </template>
+
+                <span x-show="main && main.caption"
+                    class="absolute left-4 right-16 top-14 max-w-md rounded-xl bg-black/70 px-3 py-1.5 text-xs text-white backdrop-blur"
+                    x-text="main && main.caption"></span>
+
                 <span x-show="imgs.length > 1"
-                    class="absolute left-4 top-4 rounded-full bg-black/70 px-3 py-1 text-xs font-bold backdrop-blur"
+                    class="absolute left-4 top-4 rounded-full bg-black/75 px-3 py-1 text-xs font-bold text-white backdrop-blur"
                     x-text="(i + 1) + ' / ' + imgs.length"></span>
-                <button x-show="imgs.length > 1" @click.stop="step(-1)" aria-label="Anterior"
-                    class="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/70 text-2xl backdrop-blur transition hover:bg-famiCyan">‹</button>
-                <button x-show="imgs.length > 1" @click.stop="step(1)" aria-label="Siguiente"
-                    class="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/70 text-2xl backdrop-blur transition hover:bg-famiCyan">›</button>
-                <div @click.stop
+
+                <button type="button" x-show="imgs.length > 1" @click.stop="step(-1)" aria-label="Foto anterior"
+                    class="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/75 text-2xl text-white backdrop-blur transition hover:bg-famiCyan">‹</button>
+                <button type="button" x-show="imgs.length > 1" @click.stop="step(1)" aria-label="Foto siguiente"
+                    class="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/75 text-2xl text-white backdrop-blur transition hover:bg-famiCyan">›</button>
+
+                <div @click.stop x-show="cur.gallery.length"
                     class="absolute bottom-4 left-1/2 grid -translate-x-1/2 grid-cols-2 rounded-full bg-black/80 p-1 text-sm font-bold shadow-xl backdrop-blur">
-                    <span
-                        class="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-famiMagenta shadow transition-transform duration-300 ease-out"
-                        :class="tab === 'real' && 'translate-x-full'"></span>
+                    <span class="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full shadow transition-transform duration-300 ease-out"
+                        style="background:var(--c2)" :class="tab === 'real' && 'translate-x-full'"></span>
                     <template x-for="t in tabs" :key="t.k">
-                        <button @click="setTab(t.k)" :disabled="!n(t.k)"
+                        <button type="button" @click="setTab(t.k)" :disabled="!n(t.k)"
                             :title="n(t.k) ? '' : 'Aún no tenemos fotos de este tipo'"
                             class="relative z-10 whitespace-nowrap rounded-full px-4 py-2 transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-35"
-                            :class="tab === t.k ? 'text-white' : 'text-gray-400 hover:text-white'"
+                            :class="tab === t.k ? 'text-white' : 'text-gray-300 hover:text-white'"
                             x-text="t.l + ' (' + n(t.k) + ')'"></button>
                     </template>
                 </div>
             </div>
 
             <div class="flex flex-col gap-4 p-6 sm:p-8 md:col-span-2">
-                <h2 class="pr-10 font-display text-3xl font-extrabold leading-tight text-white" x-text="cur.title"></h2>
-                <p class="text-sm text-gray-400" x-text="cur.desc"></p>
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <template x-for="c in cur.colors"><span class="h-4 w-4 rounded-full ring-1 ring-white/40"
-                            :class="c.startsWith('#') ? '' : c"
-                            :style="c.startsWith('#') ? 'background-color:' + c : ''"></span></template>
-                    <template x-for="b in cur.badges"><span
-                            class="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-xs text-gray-300"
-                            x-text="b"></span></template>
-                </div>
                 <div>
+                    <span x-show="cur.featured" class="mb-2 inline-block rounded-full bg-famiCyan px-2.5 py-0.5 text-[11px] font-extrabold text-black">★ Destacado</span>
+                    <h2 class="pr-10 font-display text-3xl font-extrabold leading-tight text-main" x-text="cur.title"></h2>
+                </div>
+                <p class="text-sm text-muted-c" x-text="cur.desc"></p>
+
+                <!-- Selector interactivo de colores/patrones con nombre -->
+                <div x-show="cur.colors.length" class="grid gap-2">
+                    <div class="text-xs font-bold text-subtle-c">
+                        Colores y acabados <span x-show="selectedColor" class="text-main" x-text="'· ' + selectedColor"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="Elegir color o acabado">
+                        <template x-for="(c, ci) in cur.colors" :key="ci + '-' + c.nombre">
+                            <button type="button" @click="selectedColor = c.nombre" :aria-pressed="selectedColor === c.nombre"
+                                :title="c.nombre"
+                                class="soft-btn inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-semibold transition"
+                                :class="selectedColor === c.nombre ? 'ring-2 ring-famiCyan' : 'opacity-85 hover:opacity-100'">
+                                <span class="swatch-dot h-5 w-5 rounded-full" :style="swatchStyle(c)"></span>
+                                <span x-text="c.nombre"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <div x-show="cur.badges.length" class="flex flex-wrap items-center gap-1.5">
+                    <template x-for="b in cur.badges" :key="b">
+                        <span class="soft-btn rounded-full px-2.5 py-0.5 text-xs text-muted-c" x-text="b"></span>
+                    </template>
+                </div>
+
+                <div x-show="cfg.mostrar_precios">
                     <div x-show="cur.oldPrice" class="mb-1 flex items-center gap-2">
-                        <span class="text-sm text-gray-500 line-through" x-text="'Antes ' + cur.oldPrice"></span>
-                        <span
-                            class="rounded-full bg-famiYellow px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-black">Rebaja</span>
+                        <span class="text-sm text-subtle-c line-through" x-text="'Antes ' + cur.oldPrice"></span>
+                        <span class="rounded-full bg-famiYellow px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-black">Rebaja</span>
                     </div>
                     <template x-for="(x, k) in cur.prices" :key="k">
-                        <p :class="k ? 'text-sm font-semibold text-gray-400' : ('font-display text-3xl font-bold ' + (cur.oldPrice ? 'text-famiYellow' : 'text-famiMagenta'))"
+                        <p :class="k ? 'text-sm font-semibold text-muted-c' : ('font-display text-3xl font-bold ' + (cur.oldPrice ? 'text-amber-500' : ''))"
+                            :style="!k && !cur.oldPrice ? 'color:var(--c2)' : ''"
                             x-text="x"></p>
                     </template>
                 </div>
-                <div class="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto pr-1">
+
+                <div x-show="imgs.length > 1" class="grid max-h-44 grid-cols-4 gap-2 overflow-y-auto pr-1">
                     <template x-for="(g, k) in imgs" :key="k + g.src">
-                        <button @click="go(k)" :aria-label="'Foto ' + (k + 1)"
+                        <button type="button" @click="go(k)" :aria-label="'Ver foto ' + (k + 1)"
                             class="overflow-hidden rounded-xl ring-2 transition"
                             :class="k === i ? 'ring-famiCyan' : 'opacity-60 ring-transparent hover:opacity-100'">
                             <img :src="cldUrl(g.src, 'thumb')" alt="" loading="lazy"
@@ -252,11 +369,18 @@
                         </button>
                     </template>
                 </div>
-                <a :href="wa(cur.title)" target="_blank" rel="noopener"
-                    class="mt-auto rounded-full bg-[#25D366] px-6 py-3.5 text-center font-bold text-white transition hover:shadow-[0_0_24px_rgba(37,211,102,.5)]">Cotizar
-                    por WhatsApp</a>
-                <p class="hidden text-center text-xs text-gray-600 md:block">Flechas del teclado para cambiar de foto,
-                    Esc para cerrar, clic en la imagen para acercar.</p>
+
+                <div class="mt-auto grid gap-2">
+                    <a :href="wa(cur.title, selectedColor)" target="_blank" rel="noopener"
+                        class="rounded-full bg-[#25D366] px-6 py-3.5 text-center font-bold text-white transition hover:shadow-[0_0_24px_rgba(37,211,102,.5)]">
+                        Cotizar por WhatsApp
+                    </a>
+                    <button type="button" @click="copyLink()"
+                        class="soft-btn rounded-full px-5 py-2.5 text-xs font-bold transition"
+                        x-text="copied ? '✓ Enlace copiado' : 'Copiar enlace de este producto'"></button>
+                </div>
+
+                <p class="hidden text-center text-xs text-subtle-c md:block">Flechas para cambiar foto · Esc para cerrar · clic en la imagen para acercar.</p>
             </div>
         </div>
     </div>

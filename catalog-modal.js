@@ -1,273 +1,463 @@
-const ACC = { c: '#009fe3', m: '#e3007b', y: '#ffed00' };
-const kind = g => /real|láser/i.test(g.tag) ? 'real' : 'design';
-const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const setHash = h => { try { history.replaceState(null, '', h || location.pathname + location.search); } catch {} };
-
-// Conexión de solo lectura a la vista pública de Supabase (sin costos ni datos internos).
+// Conexión de solo lectura al Catálogo Web Público en Supabase (cero costos ni notas internas).
 const SUPABASE_URL = 'https://wojowjwiskswvulclpkz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_PDtAOlwU0V3RUWYldWi3Aw_hz9VxStC';
 
-const CAT_MAP = {
-  'Tazas': 'Tazas',
-  'Tazas Acero': 'Tazas',
-  'Termos': 'Termos',
-  'Vasos y Botellas': 'Botellas y Vasos',
-  'Playeras': 'Playeras y Gorras',
-  'Cojín': 'Cojines y Bolsas',
-  'Llaveros': 'Llaveros',
-  'Otros': 'Regalos y Decoración',
+const DEFAULT_CONFIG = {
+  nombre_sitio: 'Familia de Papel',
+  titulo_hero: 'Hacemos tu idea realidad.',
+  subtitulo_hero: 'Personalizamos cualquier producto de este catálogo con el diseño que tú elijas. Las imágenes son ejemplos: tú pones las reglas, solo envíanos tu diseño o idea.',
+  nota_hero: 'Es posible que algunos productos no sean 100% idénticos a las imágenes.',
+  logo_url: 'logoFamiPapelHor.png',
+  logo_local: 'img/logoFamiPapelHor.png',
+  hero_imagen_url: 'FamiliaDePapelInsta.png',
+  telefono_whatsapp: '524778124210',
+  telefono_visible: '477 812 4210',
+  instagram: 'familia_de_papel_r',
+  mensaje_whatsapp_base: 'Hola, me interesa un producto de su catálogo en línea.',
+  banner_activo: false,
+  banner_texto: '',
+  banner_color: '#e3007b',
+  footer_titulo: 'Información de venta',
+  footer_texto: 'Tiempo de entrega de 3 a 5 días hábiles (según el producto), a partir de la confirmación y el anticipo.',
+  copyright_texto: '© 2026 Familia de Papel. Todos los derechos reservados.',
+  acento_primario: '#009fe3',
+  acento_secundario: '#e3007b',
+  acento_terciario: '#ffed00',
+  tema_default: 'oscuro',
+  permitir_cambiar_tema: true,
+  mostrar_precios: true,
+  mostrar_agotados: true,
+  mostrar_boton_pdf: true,
+  mostrar_whatsapp_flotante: true,
 };
 
-// Equivalencias entre títulos del panel Admin (slug) y los id de catalog-data.js
-const TITLE_TO_ID = {
-  'taza-blanca-11-oz-aa': 'taza-blanca-11oz',
-  'taza-blanca-11-oz-aaa': 'taza-blanca-11oz',
-  'taza-con-color-interior-11-oz': 'taza-color',
-  'taza-con-color-int-11-oz-cuchara': 'taza-color',
-  'taza-con-color-interior-15-oz': 'taza-color',
-  'taza-magica-mate-color-interior-11oz': 'taza-magica-color',
-  'taza-vidrio-glaseada': 'taza-vidrio',
-  'taza-vidrio-glaseada-color': 'taza-vidrio',
-  'taza-acero-12-oz': 'taza-aluminio',
-  'taza-blanca-11-oz-base-redonda': 'taza-base-redonda',
-  'tazas-espejo-11-oz': 'taza-espejo',
-  'tazas-perla-11-oz': 'taza-perlada',
-  'taza-dorada-plateada-glitter': 'taza-glitter',
-  'cojin-27x20': 'cojines-cuadrados',
-  'cojin-28x41': 'cojines-cuadrados',
-  'termo-acero-weekend': 'termo-weekend',
-  'termo-acero-base-tipo-corcho': 'termo-corcho',
-  'termo-acero-skinny': 'termo-skinny',
-  'termo-acero-viajero-20-oz': 'termo-viajero',
-  'termo-acero-viajero-30-oz': 'termo-viajero',
-  'termo-acero-recto': 'termo-recto',
-  'termo-acero-lata-280ml': 'termo-lata',
-  'termo-acero-lata-500ml': 'termo-lata',
-  'termo-acero-botella-lechera': 'termo-lechera',
-  'botella-lechera-acero-doble-pared-termo': 'termo-lechera',
-  'termo-acero-tarro': 'termo-tarro',
-  'botella-dep-aluminio-tapa-bola': 'botella-bola',
-  'botella-lechera-acero-pared-sencilla': 'botella-lechera-acero',
-  'botella-dep-aluminio-boton-presion': 'botella-boton',
-  'botella-dep-aluminio-aro-color': 'botella-aro',
-  'botella-aluminio-tapon-rosca-600ml': 'botella-clasica',
-  'botella-aluminio-tapon-rosca-750ml': 'botella-clasica',
-  'botella-de-aluminio-tapa-removible-de-colores': 'botella-color',
-  'botella-de-aluminio-caribe': 'botella-caribe',
-  'botella-de-acero-cuello-plastico': 'botella-acero-cuello',
-  'lata-de-aluminio-350ml': 'lata-aluminio',
-  'lata-de-aluminio-600ml': 'lata-aluminio',
-  'tarro-cervecero-satinado-transparente': 'tarro-cristal',
-  'tarro-cervecero-satinado-de-colores': 'tarro-glaseado',
-  'vaso-de-acero': 'vaso-fiesta',
-  'playera-blanca-100-poliester-sublimacion': 'playera-sublimada',
-  'playera-de-color-100-algodon-dtf': 'playera-dtf',
-  'playera-50-50-algodon-poliester-dtf': 'playera-dtf',
-  'playera-oversized-blanca-100-algodon-dtf': 'playera-dtf-oversize',
-  'playera-oversized-de-color-100-algodon-dtf': 'playera-dtf-oversize',
+const kind = (g) => (/real|láser/i.test(g?.tag || '') ? 'real' : 'design');
+const slug = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const setHash = (h) => {
+  try {
+    history.replaceState(null, '', h || location.pathname + location.search);
+  } catch {}
 };
 
-const COLOR_MAP = {
-  blanco: 'bg-white', blanca: 'bg-white',
-  negro: 'bg-black', negra: 'bg-black',
-  rojo: 'bg-red-600', roja: 'bg-red-600',
-  azul: 'bg-blue-500', 'azul marino': 'bg-blue-900', celeste: 'bg-sky-400', turquesa: 'bg-cyan-400',
-  rosa: 'bg-pink-400', fiusha: 'bg-pink-600', magenta: 'bg-pink-600',
-  verde: 'bg-green-500', 'verde lima': 'bg-lime-400',
-  amarillo: 'bg-yellow-400', dorado: 'bg-yellow-500',
-  gris: 'bg-gray-400', plata: 'bg-gray-300', plateado: 'bg-gray-300',
-  naranja: 'bg-orange-400', morado: 'bg-purple-500', cafe: 'bg-amber-800', café: 'bg-amber-800',
-};
+const fmtMxn = (v) => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const normColor = (c) => (window.FP_SWATCHES ? window.FP_SWATCHES.normalizeSwatch(c) : null);
 
-const fmtMxn = v => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const mapColor = c => {
-  const s = String(c || '').trim();
-  if (!s) return '';
-  if (s.startsWith('bg-') || /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) return s;
-  return COLOR_MAP[s.toLowerCase()] || 'bg-gray-300';
-};
-
-function normalizarItem(p) {
-  p.id = p.id || slug(p.title);
-  p.colors = (p.colors || []).map(mapColor).filter(Boolean);
-  p.badges = p.badges || [];
-  p.oldPrice = p.oldPrice || '';
-  const rawGal = p.gallery || p.Gallery;
-  if (!rawGal || !rawGal.length) {
-    p.gallery = p.img ? [{ src: p.img, local: p.local || '', tag: 'Diseño' }] : [];
-  } else {
-    p.gallery = rawGal.map(g => ({ src: g.src, local: g.local || g.localSrc || '', tag: g.tag || 'Diseño' }));
-  }
-  p.realImg = p.gallery.find(g => kind(g) === 'real');
-  return p;
+function resolveAccent(acc, cfg) {
+  if (!acc) return cfg.acento_primario || '#009fe3';
+  if (acc === 'c') return cfg.acento_primario || '#009fe3';
+  if (acc === 'm') return cfg.acento_secundario || '#e3007b';
+  if (acc === 'y') return cfg.acento_terciario || '#ffed00';
+  return acc;
 }
 
-function desdeSupabase(r) {
-  const gal = Array.isArray(r.galeria) ? r.galeria.filter(g => g && g.src) : [];
-  const img = (r.imagen_url || '').trim() || (gal[0]?.src?.trim() || '');
-  const localUrl = /^https?:\/\//i.test(img) ? img : '';
-  const gallery = gal.map(g => ({
-    src: g.src.trim(),
-    local: /^https?:\/\//i.test(g.src) ? g.src.trim() : '',
-    tag: g.tag || 'Diseño',
-  }));
-  if (img && !gallery.some(g => g.src === img)) {
-    gallery.unshift({ src: img, local: localUrl, tag: 'Diseño' });
+function normalizeItem(raw) {
+  const rawGal = Array.isArray(raw.gallery) ? raw.gallery : (Array.isArray(raw.Gallery) ? raw.Gallery : []);
+  const gallery = rawGal
+    .filter((g) => g && g.src)
+    .map((g) => ({
+      src: String(g.src).trim(),
+      local: String(g.local || g.localSrc || '').trim(),
+      tag: /real|láser/i.test(g.tag || '') ? 'Foto Real' : 'Diseño',
+      caption: g.caption ? String(g.caption).trim() : '',
+    }));
+
+  const img = String(raw.img || raw.imagen_url || '').trim() || gallery[0]?.src || '';
+  const local = String(raw.local || raw.imagen_local || '').trim() || gallery[0]?.local || '';
+  if (img && !gallery.some((g) => g.src === img)) {
+    gallery.unshift({ src: img, local, tag: 'Diseño', caption: '' });
   }
-  const precioNum = Number(r.precio || 0);
-  const precioAnt = Number(r.precio_anterior || 0);
-  const hasPrecio = !!(r.precio_texto?.trim() || precioNum > 0 || !r.disponible);
-  const prices = !r.disponible
-    ? ['No disponible']
-    : (r.precio_texto && r.precio_texto.trim() ? [r.precio_texto.trim()] : [fmtMxn(precioNum)]);
-  const rawSlug = slug(r.titulo);
+
+  const colors = (Array.isArray(raw.colors) ? raw.colors : [])
+    .map(normColor)
+    .filter(Boolean);
+
+  const prices = Array.isArray(raw.prices) && raw.prices.length
+    ? raw.prices
+    : (raw.unavailable ? ['No disponible'] : ['Cotizar']);
 
   return {
-    ...normalizarItem({
-      id: TITLE_TO_ID[rawSlug] || rawSlug || String(r.id),
-      title: r.titulo,
-      desc: r.descripcion || '',
-      img,
-      local: localUrl,
-      emoji: '🛍️',
-      colors: Array.isArray(r.colores) ? r.colores : [],
-      badges: Array.isArray(r.badges) ? r.badges : [],
-      oldPrice: r.disponible && precioAnt > precioNum ? fmtMxn(precioAnt) : '',
-      prices,
-      unavailable: !r.disponible,
-      gallery,
-    }),
-    _hasPrecio: hasPrecio,
-  };
-}
-
-function combinarGalerias(nuevas, base) {
-  const vistas = new Set();
-  const res = [];
-  for (const g of [...(nuevas || []), ...(base || [])]) {
-    const src = (g?.src || '').trim();
-    if (!src || vistas.has(src)) continue;
-    vistas.add(src);
-    res.push(g);
-  }
-  return res;
-}
-
-function fusionarItem(base, supa) {
-  const gallery = combinarGalerias(supa.gallery, base.gallery);
-  const img = supa.img || base.img;
-  const local = supa.img ? supa.local : base.local;
-  const unavailable = base._fromSupa ? (base.unavailable && supa.unavailable) : supa.unavailable;
-  return {
-    ...base,
-    desc: supa.desc || base.desc,
+    id: raw.id || raw.slug || slug(raw.title),
+    title: String(raw.title || raw.titulo || '').trim(),
+    desc: String(raw.desc || raw.descripcion || '').trim(),
+    emoji: String(raw.emoji || '🛍️').trim() || '🛍️',
     img,
     local,
-    colors: supa.colors.length ? supa.colors : base.colors,
-    badges: supa.badges.length ? supa.badges : base.badges,
-    oldPrice: supa.oldPrice || base.oldPrice,
-    prices: supa._hasPrecio ? supa.prices : base.prices,
-    unavailable,
+    colors,
+    badges: Array.isArray(raw.badges) ? raw.badges.filter(Boolean) : [],
+    prices,
+    oldPrice: raw.oldPrice || '',
+    unavailable: !!raw.unavailable,
+    featured: !!(raw.featured || raw.destacado),
     gallery,
-    realImg: gallery.find(g => kind(g) === 'real'),
-    _fromSupa: true,
+    realImg: gallery.find((g) => kind(g) === 'real') || null,
   };
 }
 
-// Normaliza los datos base una sola vez
-CATALOG.sections.forEach(s => { s.items = s.items.map(normalizarItem); });
+function mapSupabaseProduct(r) {
+  const unavailable = r.disponible === false;
+  let prices = ['Cotizar'];
+  if (unavailable) {
+    prices = ['No disponible'];
+  } else if (Array.isArray(r.precios_lineas) && r.precios_lineas.filter(Boolean).length) {
+    prices = r.precios_lineas.filter(Boolean).map(String);
+  } else if (r.precio_texto && String(r.precio_texto).trim()) {
+    prices = [String(r.precio_texto).trim()];
+  } else if (Number(r.precio_desde) > 0) {
+    const d = Number(r.precio_desde);
+    const h = Number(r.precio_hasta);
+    prices = Number.isFinite(h) && h > d ? [`${fmtMxn(d)} - ${fmtMxn(h)}`] : [fmtMxn(d)];
+  }
 
-function fusionarSecciones(baseSections, filas) {
-  const secciones = baseSections.map(s => ({ ...s, items: [...s.items] }));
-  const accCycle = ['c', 'm', 'y'];
+  const oldPrice = unavailable
+    ? ''
+    : (r.precio_anterior_texto && String(r.precio_anterior_texto).trim()
+        ? String(r.precio_anterior_texto).trim()
+        : (Number(r.precio_anterior) > 0 ? fmtMxn(r.precio_anterior) : ''));
 
-  filas.forEach(r => {
-    if (!r || !r.titulo) return;
-    const item = desdeSupabase(r);
-    for (const s of secciones) {
-      const idx = s.items.findIndex(x => x.id === item.id || slug(x.title) === item.id);
-      if (idx >= 0) {
-        s.items[idx] = fusionarItem(s.items[idx], item);
-        return;
-      }
-    }
-    const targetTitle = CAT_MAP[r.categoria] || r.categoria || 'Otros';
-    let sec = secciones.find(s => s.title.toLowerCase() === targetTitle.toLowerCase());
-    if (!sec) {
-      sec = { title: targetTitle, acc: accCycle[secciones.length % 3], desc: '', items: [] };
-      secciones.push(sec);
-    }
-    sec.items.push({ ...item, _fromSupa: true });
+  return normalizeItem({
+    id: r.slug || slug(r.titulo) || String(r.id),
+    title: r.titulo,
+    desc: r.descripcion,
+    emoji: r.emoji,
+    img: r.imagen_url,
+    local: r.imagen_local,
+    colors: r.colores,
+    badges: r.badges,
+    prices,
+    oldPrice,
+    unavailable,
+    featured: !!r.destacado,
+    gallery: r.galeria,
   });
+}
 
-  return secciones;
+function mapFallbackSections(fallback, cfg) {
+  return (fallback?.sections || []).map((s) => ({
+    slug: s.slug || slug(s.title),
+    title: s.title,
+    icono: s.icono || '',
+    acc: resolveAccent(s.acc, cfg),
+    desc: s.desc || '',
+    extras: s.extras && Array.isArray(s.extras.items) && s.extras.items.length ? s.extras : null,
+    items: (s.items || []).map(normalizeItem),
+  }));
+}
+
+function applyBranding(cfg, theme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  if (cfg.acento_primario) root.style.setProperty('--c1', cfg.acento_primario);
+  if (cfg.acento_secundario) root.style.setProperty('--c2', cfg.acento_secundario);
+  if (cfg.acento_terciario) root.style.setProperty('--c3', cfg.acento_terciario);
+  document.title = `Catálogo | ${cfg.nombre_sitio || 'Familia de Papel'}`;
+}
+
+function loadInitialTheme(cfg) {
+  try {
+    const saved = localStorage.getItem('fp-catalog-theme');
+    if (saved === 'light' || saved === 'oscuro' || saved === 'dark') {
+      return saved === 'light' ? 'light' : 'dark';
+    }
+  } catch {}
+  return cfg.tema_default === 'claro' ? 'light' : 'dark';
 }
 
 function catalog() {
+  const fallbackCfg = {
+    ...DEFAULT_CONFIG,
+    ...(typeof CATALOG !== 'undefined' && CATALOG.config ? CATALOG.config : {}),
+    ...(typeof CATALOG !== 'undefined' && CATALOG.phone && !(CATALOG.config && CATALOG.config.telefono_whatsapp) ? { telefono_whatsapp: CATALOG.phone } : {}),
+    ...(typeof CATALOG !== 'undefined' && CATALOG.instagram && !(CATALOG.config && CATALOG.config.instagram) ? { instagram: CATALOG.instagram } : {}),
+  };
+  const fallbackSections = typeof CATALOG !== 'undefined' ? mapFallbackSections(CATALOG, fallbackCfg) : [];
+  const hasSupabase = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+  const initialTheme = loadInitialTheme(fallbackCfg);
+  applyBranding(fallbackCfg, initialTheme);
+
   return {
-    q: '', cat: 'Todo', open: false, cur: { gallery: [], prices: [], colors: [], badges: [], oldPrice: '' },
-    tab: 'design', i: 0, zoom: false, ox: 50, oy: 50, tx: 0, ACC,
-    sections: CATALOG.sections,
-    tabs: [{ k: 'design', l: 'Diseño digital' }, { k: 'real', l: 'Foto real' }],
-    get cats() { return ['Todo', ...this.sections.map(s => s.title)]; },
+    cfg: fallbackCfg,
+    theme: initialTheme,
+    loading: hasSupabase,
+    source: hasSupabase ? 'supabase' : 'local', // local | supabase
+    q: '',
+    cat: 'Todo',
+    soloDisp: false,
+    soloDestacados: false,
+    open: false,
+    cur: { gallery: [], prices: [], colors: [], badges: [], oldPrice: '' },
+    selectedColor: '',
+    tab: 'design',
+    i: 0,
+    zoom: false,
+    ox: 50,
+    oy: 50,
+    tx: 0,
+    copied: false,
+    lastFocus: null,
+    sections: hasSupabase ? [] : fallbackSections,
+    tabs: [
+      { k: 'design', l: 'Diseño digital' },
+      { k: 'real', l: 'Foto real' },
+    ],
+
+    get cats() {
+      return [
+        { slug: 'Todo', label: 'Todo', icono: '', acc: this.cfg.acento_primario || '#009fe3' },
+        ...this.sections.map((s) => ({ slug: s.title, label: s.title, icono: s.icono, acc: s.acc })),
+      ];
+    },
+
+    get hasFeatured() {
+      return this.sections.some((s) => s.items.some((p) => p.featured));
+    },
+
+    get visible() {
+      const q = this.q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const clean = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return this.sections
+        .filter((s) => this.cat === 'Todo' || s.title === this.cat)
+        .map((s) => ({
+          ...s,
+          items: s.items.filter((p) => {
+            if (!this.cfg.mostrar_agotados && p.unavailable) return false;
+            if (this.soloDisp && p.unavailable) return false;
+            if (this.soloDestacados && !p.featured) return false;
+            if (!q) return true;
+            const hay = clean([s.title, p.title, p.desc, ...(p.badges || []), ...(p.colors || []).map((c) => c.nombre)].join(' '));
+            return hay.includes(q);
+          }),
+        }))
+        .filter((s) => s.items.length);
+    },
+
+    get totalVisibleItems() {
+      return this.visible.reduce((acc, s) => acc + s.items.length, 0);
+    },
+
     async init() {
-      this.abrirDesdeHash();
+      if (!this.loading) {
+        this.abrirDesdeHash();
+        return;
+      }
       await this.cargarDesdeSupabase();
     },
-    abrirDesdeHash() {
-      const h = location.hash.slice(1);
-      if (!h) return;
-      const p = this.sections.flatMap(s => s.items).find(x => x.id === h);
-      if (p && !p.unavailable) this.show(p);
-    },
-    async cargarDesdeSupabase() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
-      try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/catalogo_publico?select=*&order=titulo.asc`, {
-          headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-        });
-        if (!res.ok) return;
-        const filas = await res.json();
-        if (Array.isArray(filas) && filas.length) {
-          this.sections = fusionarSecciones(CATALOG.sections, filas);
-          if (!this.open) this.abrirDesdeHash();
-        }
-      } catch {
-        // Si no hay red o Supabase está pausado, mantiene el catálogo base sin errores.
+
+    usarRespaldo() {
+      this.sections = fallbackSections;
+      this.source = 'local';
+      if (this.cat !== 'Todo' && !this.sections.some((s) => s.title === this.cat)) {
+        this.cat = 'Todo';
       }
     },
-    get visible() {
-      const q = this.q.trim().toLowerCase();
-      return this.sections.filter(s => this.cat === 'Todo' || s.title === this.cat)
-        .map(s => ({ ...s, items: s.items.filter(p => !q || (s.title + ' ' + p.title + ' ' + p.desc).toLowerCase().includes(q)) }))
-        .filter(s => s.items.length);
+
+    toggleTheme() {
+      this.theme = this.theme === 'dark' ? 'light' : 'dark';
+      applyBranding(this.cfg, this.theme);
+      try {
+        localStorage.setItem('fp-catalog-theme', this.theme);
+      } catch {}
     },
-    n(t) { return this.cur.gallery.filter(g => kind(g) === t).length; },
-    get imgs() { return this.cur.gallery.filter(g => kind(g) === this.tab); },
-    get main() { return this.imgs[this.i]; },
-    show(p) {
-      this.cur = p; this.tab = this.n('design') ? 'design' : 'real';
-      this.i = 0; this.zoom = false; this.open = true; setHash('#' + p.id);
+
+    abrirDesdeHash() {
+      const h = decodeURIComponent(location.hash.slice(1));
+      if (!h) return;
+      const p = this.sections.flatMap((s) => s.items).find((x) => x.id === h);
+      if (p && !p.unavailable) this.show(p);
     },
-    close() { this.open = false; this.zoom = false; setHash(); },
-    setTab(t) { if (this.n(t)) { this.tab = t; this.i = 0; this.zoom = false; } },
-    go(i) { this.i = i; this.zoom = false; },
-    step(d) { const l = this.imgs.length; if (l > 1) this.go((this.i + d + l) % l); },
+
+    async cargarDesdeSupabase() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        this.usarRespaldo();
+        this.loading = false;
+        if (!this.open) this.abrirDesdeHash();
+        return;
+      }
+      this.loading = true;
+      const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+      const opts = ctrl ? { headers, signal: ctrl.signal } : { headers };
+      let cargado = false;
+      try {
+        const [rCfg, rSec, rProd] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/catalogo_config?id=eq.principal&select=valor`, opts),
+          fetch(`${SUPABASE_URL}/rest/v1/catalogo_secciones?select=*&order=orden.asc,titulo.asc`, opts),
+          fetch(`${SUPABASE_URL}/rest/v1/vista_catalogo_publico?select=*&order=orden.asc,titulo.asc`, opts),
+        ]);
+
+        if (!rSec.ok || !rProd.ok) return;
+
+        const [cfgRows, secRows, prodRows] = await Promise.all([
+          rCfg.ok ? rCfg.json() : [],
+          rSec.json(),
+          rProd.json(),
+        ]);
+
+        if (Array.isArray(cfgRows) && cfgRows[0]?.valor) {
+          this.cfg = { ...this.cfg, ...cfgRows[0].valor };
+          const theme = this.cfg.permitir_cambiar_tema ? loadInitialTheme(this.cfg) : (this.cfg.tema_default === 'claro' ? 'light' : 'dark');
+          this.theme = theme;
+          applyBranding(this.cfg, theme);
+        }
+
+        if (Array.isArray(secRows) && Array.isArray(prodRows) && (secRows.length || prodRows.length)) {
+          const porSec = {};
+          const sinSec = [];
+          for (const row of prodRows) {
+            const item = mapSupabaseProduct(row);
+            if (row.seccion_id) {
+              (porSec[row.seccion_id] ||= []).push(item);
+            } else {
+              sinSec.push(item);
+            }
+          }
+
+          const mapped = secRows.map((s) => ({
+            slug: s.slug || slug(s.titulo),
+            title: s.titulo,
+            icono: s.icono || '',
+            acc: resolveAccent(s.color_acento, this.cfg),
+            desc: s.descripcion || '',
+            extras: Array.isArray(s.extras_items) && s.extras_items.length
+              ? { title: s.extras_titulo || 'También disponibles bajo pedido:', items: s.extras_items }
+              : null,
+            items: porSec[s.id] || [],
+          }));
+
+          if (sinSec.length) {
+            mapped.push({
+              slug: 'otros',
+              title: 'Otros',
+              icono: '🛍️',
+              acc: this.cfg.acento_primario || '#009fe3',
+              desc: '',
+              extras: null,
+              items: sinSec,
+            });
+          }
+
+          this.sections = mapped;
+          this.source = 'supabase';
+          cargado = true;
+          if (this.cat !== 'Todo' && !this.sections.some((s) => s.title === this.cat)) {
+            this.cat = 'Todo';
+          }
+        }
+      } catch {
+        // Si falla la red o se agota el tiempo de espera, cae al respaldo estático.
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (!cargado) this.usarRespaldo();
+        this.loading = false;
+        if (!this.open) this.abrirDesdeHash();
+      }
+    },
+
+    n(t) {
+      return this.cur.gallery.filter((g) => kind(g) === t).length;
+    },
+    get imgs() {
+      return this.cur.gallery.filter((g) => kind(g) === this.tab);
+    },
+    get main() {
+      return this.imgs[this.i];
+    },
+
+    show(p, triggerEl) {
+      this.lastFocus = triggerEl || document.activeElement;
+      this.cur = p;
+      this.selectedColor = p.colors?.length ? p.colors[0].nombre : '';
+      this.tab = this.n('design') ? 'design' : 'real';
+      this.i = 0;
+      this.zoom = false;
+      this.copied = false;
+      this.open = true;
+      setHash('#' + p.id);
+      this.$nextTick(() => {
+        this.$refs.closeBtn?.focus?.();
+      });
+    },
+
+    close() {
+      this.open = false;
+      this.zoom = false;
+      this.copied = false;
+      setHash();
+      const prev = this.lastFocus;
+      this.lastFocus = null;
+      if (prev && typeof prev.focus === 'function') {
+        this.$nextTick(() => prev.focus());
+      }
+    },
+
+    setTab(t) {
+      if (this.n(t)) {
+        this.tab = t;
+        this.i = 0;
+        this.zoom = false;
+      }
+    },
+
+    go(i) {
+      this.i = i;
+      this.zoom = false;
+    },
+
+    step(d) {
+      const l = this.imgs.length;
+      if (l > 1) this.go((this.i + d + l) % l);
+    },
+
     onKey(e) {
       if (!this.open) return;
       if (e.key === 'Escape') this.close();
       if (e.key === 'ArrowRight') this.step(1);
       if (e.key === 'ArrowLeft') this.step(-1);
     },
+
     pan(e) {
       if (!this.zoom) return;
       const r = e.currentTarget.getBoundingClientRect();
-      this.ox = (e.clientX - r.left) / r.width * 100; this.oy = (e.clientY - r.top) / r.height * 100;
+      this.ox = ((e.clientX - r.left) / r.width) * 100;
+      this.oy = ((e.clientY - r.top) / r.height) * 100;
     },
-    swipe(e) { const d = e.changedTouches[0].clientX - this.tx; if (!this.zoom && Math.abs(d) > 60) this.step(d < 0 ? 1 : -1); },
-    wa(t) {
-      const m = t ? `Hola, me interesa el producto: ${t}` : 'Hola, me interesa un producto de su catálogo en línea.';
-      return `https://wa.me/${CATALOG.phone}?text=` + encodeURIComponent(m);
+
+    swipe(e) {
+      const d = e.changedTouches[0].clientX - this.tx;
+      if (!this.zoom && Math.abs(d) > 60) this.step(d < 0 ? 1 : -1);
+    },
+
+    async copyLink() {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        this.copied = true;
+        setTimeout(() => { this.copied = false; }, 2200);
+      } catch {}
+    },
+
+    wa(title, color) {
+      const base = this.cfg.mensaje_whatsapp_base || 'Hola, me interesa un producto de su catálogo en línea.';
+      let m = title ? `Hola, me interesa el producto: ${title}` : base;
+      if (title && color) m += ` (Color / acabado: ${color})`;
+      const phone = String(this.cfg.telefono_whatsapp || '524778124210').replace(/\D/g, '');
+      return `https://wa.me/${phone}?text=${encodeURIComponent(m)}`;
+    },
+
+    swatchStyle(c) {
+      return window.FP_SWATCHES ? window.FP_SWATCHES.swatchStyle(c) : 'background:#d1d5db';
+    },
+
+    resetFilters() {
+      this.q = '';
+      this.cat = 'Todo';
+      this.soloDisp = false;
+      this.soloDestacados = false;
     },
   };
 }
